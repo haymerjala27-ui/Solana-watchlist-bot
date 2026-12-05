@@ -1,50 +1,54 @@
-import os
-import asyncio
-import threading
+import re
 import requests
-from flask import Flask
+import time
+from datetime import datetime, timedelta
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
+from telegram.request import HTTPXRequest
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc")
-
-flask_app = Flask(__name__)
-
-@flask_app.route('/')
-def home():
-    return "Bot tumatakbo na boss!"
-
-def run_flask():
-    port = int(os.environ.get("PORT", 10000))
-    flask_app.run(host="0.0.0.0", port=port)
+BOT_TOKEN = "9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc"
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Bot tumatakbo na boss! Solana Watchlist Bot.")
+    await update.message.reply_text("Bot tumatakbo na boss! Send ka ng contract address.")
 
-async def price(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def handle_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text.strip()
+    # Hanapin ang Solana address sa message
+    m = re.search(r"[1-9A-HJ-NP-Za-km-z]{32,44}", text)
+    if not m:
+        await update.message.reply_text("Hindi ko makita yung contract address boss. Paki-send ulit.")
+        return
+    address = m.group(0)
     try:
-        r = requests.get("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd", timeout=10).json()
-        await update.message.reply_text(f"SOL Price ngayon: ${r['solana']['usd']}")
+        url = f"https://api.dexscreener.com/latest/dex/tokens/{address}"
+        r = requests.get(url, timeout=15)
+        data = r.json()
+        pairs = data.get("pairs", [])
+        if not pairs:
+            await update.message.reply_text("Walang pair nakita boss. Baka bagong-bago pa.")
+            return
+        pair = pairs[0]
+        name = pair.get("baseToken", {}).get("name", "Unknown")
+        symbol = pair.get("baseToken", {}).get("symbol", "?")
+        price = pair.get("priceUsd", "0")
+        liquidity = pair.get("liquidity", {}).get("usd", 0)
+        msg = f"{name} ({symbol})\n"
+        msg += "Pump | New | Fresh\n"
+        msg += f"Price: ${price}\n"
+        msg += f"Liquidity: ${liquidity}\n"
+        msg += f"CA: {address}\n"
+        msg += f"https://dexscreener.com/solana/{address}"
+        await update.message.reply_text(msg)
     except Exception as e:
-        await update.message.reply_text(f"Error: {e}")
+        await update.message.reply_text(f"Error boss: {e}")
 
 def main():
-    # ITO YUNG NAG-AYOS NG ERROR SA PYTHON 3.14
-    # Gumawa tayo ng event loop bago pa mag-start si Telegram
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-
-    t = threading.Thread(target=run_flask, daemon=True)
-    t.start()
-
-    app = Application.builder().token(BOT_TOKEN).build()
+    request = HTTPXRequest(proxy="http://proxy.server:3128")
+    app = ApplicationBuilder().token(BOT_TOKEN).request(request).build()
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("price", price))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_msg))
     print("Bot tumatakbo na boss...")
-    app.run_polling(drop_pending_updates=True)
+    app.run_polling()
 
 if __name__ == "__main__":
     main()
-
-
-9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc
