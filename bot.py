@@ -6,7 +6,7 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 # ILAGAY MO DITO YUNG TOKEN MO GALING KAY @BotFather
-BOT_TOKEN = "9016308622:AAH4YYhgxmVubR7MJLtvxJnF6y_kaY7Qpks"
+BOT_TOKEN = "9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc"
 
 # --- PARA HINDI MATULOG SI RENDER ---
 from flask import Flask
