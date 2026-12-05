@@ -1,11 +1,12 @@
 import os
+import asyncio
 import threading
 import requests
 from flask import Flask
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
-BOT_TOKEN = "9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc")
 
 flask_app = Flask(__name__)
 
@@ -18,7 +19,7 @@ def run_flask():
     flask_app.run(host="0.0.0.0", port=port)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Bot tumatakbo na boss!")
+    await update.message.reply_text("Bot tumatakbo na boss! Solana Watchlist Bot.")
 
 async def price(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
@@ -28,15 +29,22 @@ async def price(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Error: {e}")
 
 def main():
-    # Si Flask sa maliit na thread lang
+    # ITO YUNG NAG-AYOS NG ERROR SA PYTHON 3.14
+    # Gumawa tayo ng event loop bago pa mag-start si Telegram
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+
     t = threading.Thread(target=run_flask, daemon=True)
     t.start()
-    # Si Bot sa main thread - dito siya dapat
+
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("price", price))
     print("Bot tumatakbo na boss...")
-    app.run_polling()
+    app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
+
+
+9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc
