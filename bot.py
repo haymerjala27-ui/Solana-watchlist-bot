@@ -6,7 +6,7 @@ from flask import Flask
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
-BOT_TOKEN = os.environ.get("9016308622:AAG8CkOYkZPb_SRj9odGvFbgquk4rEt_3xc")
+BOT_TOKEN = os.environ.get("9075026713:AAGLzi7LTuPa8O_NYhrdMWPrskGpKlp-SdQ")
 
 flask_app = Flask(__name__)
 
